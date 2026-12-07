@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>The Kite Maker — a point-and-click adventure</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #081420; }
+  body { font-family: Georgia, 'Times New Roman', serif; }
+  #game { position: relative; width: 1280px; height: 800px; margin: 0 auto; background: #0d2a3a; overflow: hidden; }
+  #scene { position: absolute; left: 0; top: 0; width: 1280px; height: 560px; }
+  #scene svg { display: block; width: 1280px; height: 560px; }
+  .chip { position: absolute; background: rgba(8, 20, 32, 0.88); border: 2px solid #ff8c42;
+    border-radius: 10px; color: #fff0d6; padding: 8px 14px; }
+  #title-chip { left: 16px; top: 12px; font-size: 20px; }
+  #title-chip small { display: block; font-size: 11px; letter-spacing: 3px; color: #ffc46b; }
+  #verbs { position: absolute; right: 16px; top: 14px; display: flex; gap: 8px; }
+  #verbs button { background: #122e40; border: 2px solid #ff8c42; color: #fff0d6; border-radius: 20px;
+    padding: 7px 16px; font-size: 15px; font-family: Georgia, serif; cursor: pointer; }
+  #verbs button.on { background: #ff8c42; color: #0d1f2a; font-weight: bold; }
+  #verbs button:hover { box-shadow: 0 0 12px #ffc46b; }
+  #objective { left: 16px; bottom: 252px; font-size: 15px; max-width: 760px; }
+  #objective b { color: #ffc46b; }
+  #wind { right: 16px; bottom: 252px; font-size: 15px; text-align: center; min-width: 170px; }
+  #wind b { color: #ffc46b; font-size: 19px; }
+  #wind .sub { font-size: 12px; color: #8fc8e8; }
+  .hotspot { position: absolute; transform: translate(-50%, -50%); text-align: center; cursor: pointer; }
+  .hotspot .ring { width: 64px; height: 64px; border: 3px dashed #ffc46b; border-radius: 50%;
+    margin: 0 auto; box-shadow: 0 0 14px rgba(255, 196, 107, 0.55); background: rgba(255, 196, 107, 0.08); }
+  .hotspot .tag { display: inline-block; margin-top: 4px; background: #0d1f2a; color: #fff0d6;
+    border: 1px solid #ffc46b; border-radius: 6px; padding: 3px 10px; font-size: 15px; white-space: nowrap; }
+  .hotspot:hover .ring, .hotspot.armed .ring { border-style: solid; box-shadow: 0 0 24px #ffc46b; background: rgba(255, 196, 107, 0.22); }
+  .hotspot.done .ring { border-color: #7ddb8a; box-shadow: 0 0 14px rgba(125, 219, 138, 0.5); }
+  .hotspot.done .tag { border-color: #7ddb8a; }
+  #cursor-label { position: absolute; z-index: 30; background: #fff; color: #0d1f2a; border-radius: 6px;
+    padding: 5px 10px; font-size: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.5); pointer-events: none; white-space: nowrap; }
+  #cursor-label b { color: #a34a00; }
+  #dialog { position: absolute; left: 0; top: 560px; width: 1280px; height: 100px;
+    background: #0d1f2a; border-top: 3px solid #ff8c42; color: #e8f6ff; padding: 12px 20px; font-size: 20px; line-height: 1.35; }
+  #dialog .who { color: #ffc46b; font-weight: bold; }
+  #dialog .hint { display: block; font-size: 14px; color: #8fc8e8; margin-top: 4px; }
+  #inventory { position: absolute; left: 0; top: 660px; width: 1280px; height: 140px;
+    background: #081420; border-top: 2px solid #2a5a74; display: flex; align-items: center; gap: 14px; padding: 0 20px; }
+  #inventory .lbl { color: #8fc8e8; font-size: 13px; letter-spacing: 2px; }
+  .slot { width: 190px; height: 72px; border: 2px solid #ff8c42; border-radius: 8px; background: #122e40;
+    color: #fff0d6; display: flex; align-items: center; gap: 12px; padding: 0 14px; font-size: 17px; cursor: pointer; }
+  .slot .ic { font-size: 30px; }
+  .slot.empty { border-style: dashed; opacity: 0.45; cursor: default; }
+  .slot.picked { background: #ff8c42; color: #0d1f2a; font-weight: bold; }
+  #inv-help { margin-left: auto; color: #8fc8e8; font-size: 14px; text-align: right; line-height: 1.5; }
+  .overlay { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; z-index: 50;
+    background: rgba(8, 20, 32, 0.82); display: none; align-items: center; justify-content: center; }
+  .overlay.show { display: flex; }
+  .panel { background: #0d1f2a; border: 3px solid #ff8c42; border-radius: 16px; color: #fff0d6;
+    padding: 30px 40px; max-width: 640px; text-align: center; }
+  .panel h1 { font-size: 40px; color: #ffc46b; margin-bottom: 12px; }
+  .panel p { font-size: 19px; line-height: 1.5; margin-bottom: 12px; }
+  .panel .stats { font-size: 17px; color: #8fc8e8; margin: 14px 0; line-height: 1.7; }
+  .panel button { background: #ff8c42; border: none; color: #0d1f2a; border-radius: 20px;
+    padding: 10px 26px; font-size: 18px; font-family: Georgia, serif; font-weight: bold; cursor: pointer; margin: 4px; }
+  .panel button.ghost { background: #122e40; color: #fff0d6; border: 2px solid #ff8c42; }
+  #quest-log { position: absolute; right: 16px; top: 64px; z-index: 20; background: rgba(8, 20, 32, 0.82);
+    border: 1px solid #2a5a74; border-radius: 8px; color: #cfe8f5; padding: 8px 12px; font-size: 13px; line-height: 1.5; max-width: 300px; }
+  #quest-log b { color: #ffc46b; }
+  #quest-log .done-step { color: #7ddb8a; text-decoration: line-through; }
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="scene"></div>
+  <div id="hotspots"></div>
+  <div id="quest-log"></div>
+  <div class="chip" id="title-chip"><small>A POINT-AND-CLICK ADVENTURE</small>The Kite Maker</div>
+  <div id="verbs">
+    <button data-verb="look">Look</button>
+    <button data-verb="talk">Talk</button>
+    <button data-verb="use" class="on">Use</button>
+  </div>
+  <div class="chip" id="objective"></div>
+  <div class="chip" id="wind"></div>
+  <div id="cursor-label" style="display:none"></div>
+  <div id="dialog"></div>
+  <div id="inventory"><span class="lbl">INVENTORY</span></div>
+  <div class="overlay" id="pause-overlay">
+    <div class="panel">
+      <h1>Paused</h1>
+      <p>The west wind waits for no one — but it will wait for you.</p>
+      <p style="font-size:16px;color:#8fc8e8">Click a verb, then a hotspot. Click an item, then a hotspot, to use it there.<br>Arrow keys walk Adi. Keys 1 / 2 / 3 switch Look / Talk / Use. Esc resumes.</p>
+      <button id="resume-btn">Resume</button>
+      <button class="ghost" id="restart-btn">Restart the day</button>
+    </div>
+  </div>
+  <div class="overlay" id="win-overlay">
+    <div class="panel">
+      <h1>THE DRAGON FLIES!</h1>
+      <p id="win-text"></p>
+      <div class="stats" id="win-stats"></div>
+      <button id="again-btn">Fly it again</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
