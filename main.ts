@@ -48,7 +48,13 @@ function main(): void {
   const gameFiles = countFiles(gameDir);
   if (gameFiles > 993) fail('game/ holds ' + gameFiles + ' files, over the 993 cap');
 
-  rmSync(outDir, { recursive: true, force: true });
+  // Never delete outDir itself: in the harness it is a mount point, and
+  // removing it throws EBUSY (exit 1, run failed — Word Game v1, 6 Dec).
+  // Clear only its contents, then recreate the two subfolders.
+  mkdirSync(outDir, { recursive: true });
+  for (const name of readdirSync(outDir)) {
+    rmSync(join(outDir, name), { recursive: true, force: true });
+  }
   mkdirSync(join(outDir, 'game'), { recursive: true });
   mkdirSync(join(outDir, 'screenshots'), { recursive: true });
 
